@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ScanLink Screener</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card-bg: #0c0c0e;
+      --subtle-bg: #141417;
+      --text-main: #fafafa;
+      --text-muted: #a1a1aa;
+      --border: #222225;
+      --teal: #0d9488;
+      --teal-hover: #14b8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 360px;
+      min-height: 260px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 16px;
+      margin: 0;
+      line-height: 1.4;
+      font-size: 13px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--teal);
+      letter-spacing: -0.2px;
+    }
+
+    .badge-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--subtle-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+
+    .state-box {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--border);
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 10px auto;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .status-card {
+      text-align: left;
+      padding: 16px;
+    }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .status-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .status-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .status-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    .status-code-box {
+      background: var(--subtle-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    .hostname-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--text-main);
+      word-break: break-all;
+      margin-bottom: 12px;
+      background: var(--subtle-bg);
+      padding: 7px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .score-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+
+    .score-number {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .score-denom {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-low {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge-medium {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .badge-high {
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(251, 146, 60, 0.35);
+    }
+
+    .badge-critical {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    .summary-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .indicators-section {
+      margin-bottom: 14px;
+    }
+
+    .indicators-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .indicators-count {
+      background: var(--subtle-bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+    }
+
+    .indicators-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .indicator-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--subtle-bg);
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+
+    .indicator-name {
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .indicator-pts {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-weight: 700;
+      font-size: 10.5px;
+      color: #fb923c;
+      flex-shrink: 0;
+    }
+
+    .clean-pill {
+      font-size: 11.5px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 4px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .report-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--text-main);
+      color: #000000;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 12px;
+      transition: background-color 0.15s ease;
+      border: 1px solid var(--text-main);
+    }
+
+    .report-btn:hover {
+      background: #e4e4e7;
+      border-color: #e4e4e7;
+    }
+
+    .footer {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="brand">
+      <span>🛡️</span>
+      <span>ScanLink</span>
+    </div>
+    <span class="badge-tag">Extension</span>
+  </div>
+
+  <div id="loading-state" class="state-box">
+    <div class="spinner"></div>
+    <span>Screening current tab...</span>
+  </div>
+
+  <div id="status-card" class="card status-card" style="display: none;">
+    <div class="status-header">
+      <span id="status-icon" class="status-icon">⚠️</span>
+      <span id="status-title" class="status-title">Notice</span>
+    </div>
+    <p id="status-desc" class="status-desc">—</p>
+    <div id="status-help" class="status-code-box" style="display: none;"></div>
+  </div>
+
+  <div id="result-card" class="card" style="display: none;">
+    <div id="hostname" class="hostname-box">
+      <span>🌐</span>
+      <span id="hostname-text">—</span>
+    </div>
+
+    <div class="score-row">
+      <div class="score-metric">
+        <span id="score-num" class="score-number">0</span>
+        <span class="score-denom">/ 100</span>
+      </div>
+      <span id="category-badge" class="category-badge badge-low">Low Risk</span>
+    </div>
+
+    <div id="summary" class="summary-text">—</div>
+
+    <div class="indicators-section" id="indicators-section">
+      <div class="indicators-header">
+        <span>Triggered Indicators</span>
+        <span id="indicators-count" class="indicators-count">0</span>
+      </div>
+      <div id="indicators-list" class="indicators-list"></div>
+    </div>
+
+    <a id="details-link" href="#" target="_blank" class="report-btn">Open Full Report &rarr;</a>
+  </div>
+
+  <div class="footer">
+    Engine: <code>http://127.0.0.1:5000</code>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

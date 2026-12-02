@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="'Scan Report #' + ${scan.id} + ' — ScanLink'">Scan Report — ScanLink</title>
+  <meta name="description" content="Detailed URL security analysis and risk assessment report.">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z' fill='%230d9488'/%3E%3Cpath d='M9 12l2 2 4-4' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="alternate icon" type="image/svg+xml" th:href="@{/favicon.svg}" href="/favicon.svg">
+  <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+
+  <!-- Site Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a th:href="@{/}" href="/" class="brand-link" style="text-decoration: none;">
+          <div class="brand-logo-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <span class="brand-title">ScanLink</span>
+        </a>
+        <div class="status-pill-badge" title="Lexical heuristic engine operational">
+          <span class="pulse-dot"></span>
+          <span>Engine v1.0 Live</span>
+        </div>
+      </div>
+      <nav class="main-nav">
+        <a th:href="@{/}" href="/">Scanner</a>
+        <a th:href="@{/history}" href="/history">Scan History</a>
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark mode"
+          title="Toggle dark mode">
+          <span id="theme-toggle-icon" class="theme-icon-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+          <span id="theme-toggle-text">Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-intro"
+      style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 4px;">
+          <a th:href="@{/history}" href="/history" style="color: var(--text-light); text-decoration: none;">&larr; Back
+            to History</a>
+        </div>
+        <h1 th:text="'URL Risk Assessment Report #' + ${scan.id}">URL Risk Assessment Report</h1>
+        <p>Verified static heuristic evaluation generated for target hostname <code
+            th:text="${scan.hostname}">example.com</code>.</p>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="button" onclick="window.print()" class="btn btn-secondary btn-sm">Print Report</button>
+        <a th:href="@{/}" href="/" class="btn btn-primary btn-sm">Scan New URL</a>
+      </div>
+    </section>
+
+    <!-- Standalone Result Card -->
+    <section class="card">
+      <div class="result-header">
+        <div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 4px;">Evaluation Assessment</h2>
+          <span style="font-size: 0.85rem; color: var(--text-light);"
+            th:text="'Unique Scan Reference: ' + ${scan.scanUuid}">Unique Scan Reference</span>
+        </div>
+        <div class="result-score-block">
+          <div th:class="'score-circle risk-' + ${#strings.toLowerCase(scan.riskCategory)}">
+            <span class="score-number" th:text="${scan.riskScore}">0</span>
+            <span class="score-total">/ 100</span>
+          </div>
+          <div>
+            <div th:class="'risk-badge risk-' + ${#strings.toLowerCase(scan.riskCategory)}"
+              th:text="${scan.riskCategory} + ' Risk'">
+              Low Risk
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meter Progress Bar -->
+      <div class="meter-wrapper">
+        <div class="meter-track">
+          <div th:class="'meter-fill meter-' + ${#strings.toLowerCase(scan.riskCategory)}"
+            th:style="'width: ' + ${scan.riskScore} + '%;'"></div>
+        </div>
+        <div class="meter-labels">
+          <span>0 (Safe / Benign)</span>
+          <span>25 (Medium)</span>
+          <span>50 (High)</span>
+          <span>75 (Critical Risk)</span>
+          <span>100</span>
+        </div>
+      </div>
+
+      <!-- Plain English Summary -->
+      <div class="summary-callout" th:text="${scan.summary}">
+        Summary text
+      </div>
+
+      <!-- Metadata Grid -->
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Submitted Input</span>
+          <span class="meta-value" th:text="${scan.submittedUrl}">—</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Normalized URL</span>
+          <span class="meta-value" th:text="${scan.normalizedUrl}">—</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Target Hostname</span>
+          <span class="meta-value" th:text="${scan.hostname}">—</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Scan Timestamp (UTC)</span>
+          <span class="meta-value" th:text="${scan.createdAt}">—</span>
+        </div>
+      </div>
+
+      <!-- Indicators Table -->
+      <h3 class="indicators-section-title">Detailed Heuristic Breakdown (13 Lexical Indicators)</h3>
+      <div class="table-responsive">
+        <table class="data-table heuristic-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">Indicator Name</th>
+              <th style="width: 15%;">Status</th>
+              <th style="width: 15%;">Contribution</th>
+              <th style="width: 45%;">Heuristic Rationale & Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="ind : ${scan.indicators}">
+              <td><strong th:text="${ind.get('name')}">Indicator</strong></td>
+              <td>
+                <span th:if="${ind.get('status') == 'detected'}" class="status-badge status-detected">Detected</span>
+                <span th:if="${ind.get('status') == 'not_detected'}" class="status-badge status-clean">Not
+                  Detected</span>
+                <span th:if="${ind.get('status') != 'detected' and ind.get('status') != 'not_detected'}"
+                  class="status-badge status-untested">Not Checked</span>
+              </td>
+              <td>
+                <span
+                  th:class="'contribution-pts ' + (${(ind.get('contribution') != null ? ind.get('contribution') : 0) >= 15} ? 'pts-high' : (${(ind.get('contribution') != null ? ind.get('contribution') : 0) >= 8} ? 'pts-med' : (${(ind.get('contribution') != null ? ind.get('contribution') : 0) > 0} ? 'pts-low' : 'pts-zero')))"
+                  th:text="${(ind.get('contribution') != null ? ind.get('contribution') : 0) > 0} ? '+' + ${ind.get('contribution')} + ' pts' : '0 pts'">
+                  0 pts
+                </span>
+              </td>
+              <td th:text="${ind.get('explanation') != null ? ind.get('explanation') : ''}">Explanation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Scope Notes Box -->
+      <div class="scope-notes">
+        <strong>Analysis Scope & Technical Boundaries:</strong>
+        <div class="scope-columns">
+          <div>
+            <span style="color: var(--text-main); font-weight: 600;">Features Checked (13/13):</span>
+            <ul class="scope-list">
+              <li>URL & hostname length metrics</li>
+              <li>Subdomain depth hierarchy</li>
+              <li>Direct IP addresses (IPv4/IPv6/Hex)</li>
+              <li>RFC 3986 '@' user-info credentials</li>
+              <li>Hyphen and dot frequency anomalies</li>
+              <li>Percent-encoding & hex obfuscations</li>
+              <li>Punycode ('xn--') & IDN homographs</li>
+              <li>Non-standard TCP ports</li>
+              <li>Transport security (HTTP vs HTTPS)</li>
+              <li>Path extensions & nested redirects</li>
+              <li>High-value brand impersonation cross-matching</li>
+              <li>Social-engineering contextual keywords</li>
+            </ul>
+          </div>
+          <div>
+            <span style="color: var(--text-main); font-weight: 600;">Not Checked (Safe Extension Points):</span>
+            <ul class="scope-list">
+              <li><strong>Website Content & DOM:</strong> Disabled to prevent SSRF and sandbox escapes.</li>
+              <li><strong>Dynamic Script Execution:</strong> No headless browser execution on host.</li>
+              <li><strong>Live SSL Certificate Chains:</strong> Static analysis only (no external TLS handshake).</li>
+              <li><strong>Commercial Threat Feeds:</strong> Operates offline without external API keys.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-tagline">
+        <strong>ScanLink 1.0</strong> — Heuristic URL Security Screener
+      </div>
+      <div class="footer-links">
+        <a th:href="@{/}" href="/" class="footer-link">Scanner</a>
+        <span class="footer-separator">•</span>
+        <a th:href="@{/history}" href="/history" class="footer-link">Scan History</a>
+        <span class="footer-separator">•</span>
+        <a th:href="@{/export-csv}" href="/export-csv" class="footer-link">Export CSV</a>
+      </div>
+      <p class="footer-copyright">© 2026 Nikhil Raut. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script th:src="@{/js/main.js}" src="/js/main.js"></script>
+</body>
+
+</html>

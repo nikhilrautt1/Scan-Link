@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan History — ScanLink</title>
+  <meta name="description" content="Persistent scan history and risk analytics dashboard for ScanLink.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z' fill='%230d9488'/%3E%3Cpath d='M9 12l2 2 4-4' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="alternate icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- Site Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="{{ url_for('index') }}" class="brand-link" style="text-decoration: none;">
+          <div class="brand-logo-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <span class="brand-title">ScanLink</span>
+        </a>
+        <div class="status-pill-badge" title="Lexical heuristic engine operational">
+          <span class="pulse-dot"></span>
+          <span>Engine v1.0 Live</span>
+        </div>
+      </div>
+      <nav class="main-nav">
+        <a href="{{ url_for('index') }}">Scanner</a>
+        <a href="{{ url_for('history') }}" class="active">Scan History</a>
+        <a href="{{ url_for('download_extension') }}" class="nav-download-btn" title="Download Chrome Extension (.zip)">⬇ Extension</a>
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <span id="theme-toggle-icon" class="theme-icon-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span id="theme-toggle-text">Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-intro">
+      <h1>Persistent Scan History & Risk Analytics</h1>
+      <p>
+        Review all previously evaluated URLs stored securely in SQLite. Filter by risk tier, search domains, 
+        or export data for academic reports and demonstration.
+      </p>
+    </section>
+
+    <!-- Statistics Summary Bar -->
+    <section class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-number">{{ stats.total_scans }}</div>
+        <div class="stat-label">Total Scans</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color: var(--risk-low);">{{ stats.low_count }}</div>
+        <div class="stat-label">Low Risk (0–24)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color: var(--risk-medium);">{{ stats.medium_count }}</div>
+        <div class="stat-label">Medium Risk (25–49)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color: var(--risk-high);">{{ stats.high_count }}</div>
+        <div class="stat-label">High Risk (50–74)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color: var(--risk-critical);">{{ stats.critical_count }}</div>
+        <div class="stat-label">Critical Risk (75–100)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ stats.avg_score }}</div>
+        <div class="stat-label">Avg Risk Score</div>
+      </div>
+    </section>
+
+    <!-- Filter & Management Card -->
+    <section class="card">
+      <div class="filter-bar">
+        <form action="{{ url_for('history') }}" method="GET" class="filter-inputs">
+          <input 
+            type="text" 
+            name="search" 
+            class="filter-input" 
+            placeholder="Search hostname or URL..." 
+            value="{{ search }}"
+          >
+
+          <select name="category" class="filter-select">
+            <option value="all" {% if not category or category == 'all' %}selected{% endif %}>All Risk Categories</option>
+            <option value="Low" {% if category == 'Low' %}selected{% endif %}>Low Risk</option>
+            <option value="Medium" {% if category == 'Medium' %}selected{% endif %}>Medium Risk</option>
+            <option value="High" {% if category == 'High' %}selected{% endif %}>High Risk</option>
+            <option value="Critical" {% if category == 'Critical' %}selected{% endif %}>Critical Risk</option>
+          </select>
+
+          <select name="sort_by" class="filter-select">
+            <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort by Date</option>
+            <option value="score" {% if sort_by == 'score' %}selected{% endif %}>Sort by Risk Score</option>
+          </select>
+
+          <select name="sort_order" class="filter-select">
+            <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Descending (Highest/Newest)</option>
+            <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Ascending (Lowest/Oldest)</option>
+          </select>
+
+          <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+          {% if search or category or sort_by != 'date' or sort_order != 'desc' %}
+          <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Reset</a>
+          {% endif %}
+        </form>
+
+        <div style="display: flex; gap: 8px;">
+          <a href="{{ url_for('export_csv') }}" class="btn btn-secondary btn-sm" title="Download scan records in CSV format">
+            Export CSV
+          </a>
+          <button id="clear-all-history-btn" class="btn btn-danger btn-sm" title="Clear all stored scan records">
+            Clear All History
+          </button>
+        </div>
+      </div>
+
+      <!-- Scans Table -->
+      {% if scans %}
+      <div class="table-responsive">
+        <table class="data-table history-table">
+          <thead>
+            <tr>
+              <th style="width: 75px;">Scan ID</th>
+              <th style="width: 160px;">Date & Time (UTC)</th>
+              <th style="width: 140px;">Source / User</th>
+              <th>Target Hostname & Submitted URL</th>
+              <th style="width: 110px;">Risk Score</th>
+              <th style="width: 110px;">Category</th>
+              <th style="width: 140px; text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for scan in scans %}
+            <tr id="scan-row-{{ scan.id }}">
+              <td><span style="font-family: var(--font-mono); font-size: 0.85rem;">#{{ scan.id }}</span></td>
+              <td style="font-size: 0.82rem; color: var(--text-muted);">{{ scan.created_at }}</td>
+              <td>
+                <span class="source-badge" title="Origin client / user">
+                  {{ scan.client_source or 'Web UI' }}
+                </span>
+              </td>
+              <td>
+                <div style="font-weight: 600; color: var(--text-main); font-family: var(--font-mono); font-size: 0.9rem;">
+                  {{ scan.hostname }}
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-light); word-break: break-all; margin-top: 2px;">
+                  {{ scan.submitted_url }}
+                </div>
+              </td>
+              <td>
+                <span class="contribution-pts {% if scan.risk_score >= 75 %}pts-high{% elif scan.risk_score >= 50 %}pts-med{% elif scan.risk_score >= 25 %}pts-low{% else %}pts-zero{% endif %}">
+                  {{ scan.risk_score }} / 100
+                </span>
+              </td>
+              <td>
+                <span class="risk-badge risk-{{ scan.risk_category|lower }}">
+                  {{ scan.risk_category }}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div class="table-actions" style="justify-content: flex-end;">
+                  <a href="{{ url_for('view_result', scan_id=scan.id) }}" class="btn btn-secondary btn-sm">
+                    Details
+                  </a>
+                  <button 
+                    type="button" 
+                    class="btn btn-danger btn-sm btn-delete-scan" 
+                    data-id="{{ scan.id }}"
+                    title="Delete this scan"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="text-align: center; padding: 36px 12px; color: var(--text-muted);">
+        <p style="font-size: 1rem; margin-bottom: 8px;">No scan records match the current filter.</p>
+        <p style="font-size: 0.85rem; color: var(--text-light);">
+          Try searching with different keywords, or run a new scan from the <a href="{{ url_for('index') }}" style="color: var(--accent-teal); font-weight: 600;">Scanner</a> page.
+        </p>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <!-- Clear All Confirmation Modal -->
+  <div id="confirm-clear-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-clear-title">
+    <div class="modal-dialog">
+      <h3 id="modal-clear-title" class="modal-title">Clear All History?</h3>
+      <p class="modal-body">
+        This will permanently delete all scan records and reset the analytics database. This action cannot be undone.
+      </p>
+      <div class="modal-footer">
+        <button id="modal-cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="modal-confirm-btn" type="button" class="btn btn-danger">Yes, Delete All History</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-tagline">
+        <strong>ScanLink 1.0</strong> — Heuristic URL Security Screener
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}" class="footer-link">Scanner</a>
+        <span class="footer-separator">•</span>
+        <a href="{{ url_for('history') }}" class="footer-link">Scan History</a>
+        <span class="footer-separator">•</span>
+        <a href="{{ url_for('export_csv') }}" class="footer-link">Export CSV</a>
+      </div>
+      <p class="footer-copyright">© 2026 Nikhil Raut. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
